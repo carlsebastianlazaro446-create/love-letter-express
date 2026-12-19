@@ -1,0 +1,81 @@
+:root {
+  --sky-deep: #070a1c;
+  --sky-mid: #0e1430;
+  --sky-indigo: #171f48;
+  --glass-bg: rgba(15, 22, 52, 0.66);
+  --glass-strong: rgba(12, 18, 44, 0.86);
+  --gold: #e8c87a;
+  --gold-bright: #f7e3ab;
+  --gold-muted: rgba(232, 200, 122, 0.28);
+  --gold-subtle: rgba(232, 200, 122, 0.14);
+  --rose-wax: #8d263a;
+  --rose-wax-dark: #5e1524;
+  --vellum: #faf4e6;
+  --vellum-edge: #e9dcc0;
+  --ink: #1e2340;
+  --ink-soft: #43496b;
+  --text-main: #f4efe4;
+  --text-muted: #b8bdd6;
+
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-script: 'Caveat', cursive;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-main);
+  background: var(--sky-deep);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--sky-deep);
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: linear-gradient(180deg, #060919 0%, #0d1330 48%, #151b3f 100%);
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: rgba(232, 200, 122, 0.3);
+  color: #fffaf0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
