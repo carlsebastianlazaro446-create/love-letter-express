@@ -1180,6 +1180,11 @@
   animation: livePulse 2s ease-in-out infinite;
 }
 
+.live-badge.is-local {
+  border-color: var(--gold-muted);
+  color: var(--gold-bright);
+}
+
 .live-badge.is-reconnecting {
   border-color: rgba(252, 165, 165, 0.36);
   color: #fecaca;

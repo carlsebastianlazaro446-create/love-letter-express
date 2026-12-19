@@ -5,11 +5,11 @@ import { ReplyBook } from './components/ReplyBook'
 import { Starfield } from './components/Starfield'
 import { TimeTogether } from './components/TimeTogether'
 import { Timeline } from './components/Timeline'
+import { fallbackLetterData } from './data/letter'
 import './App.css'
 
 function App() {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
+  const [data, setData] = useState(fallbackLetterData)
   const [isOpened, setIsOpened] = useState(false)
 
   useEffect(() => {
@@ -17,20 +17,17 @@ function App() {
     async function loadLetter() {
       try {
         const res = await fetch('/api/letter', { cache: 'no-store' })
-        if (!res.ok) {
-          throw new Error('Could not fetch the letter from the server.')
-        }
+        if (!res.ok) return
+        const contentType = res.headers.get('content-type') || ''
+        if (!contentType.includes('application/json')) return
         const json = await res.json()
-        if (!active) return
+        if (!active || !json?.letter) return
         setData(json)
-        setError('')
         if (json?.meta?.pageTitle) {
           document.title = json.meta.pageTitle
         }
-      } catch (err) {
-        if (active) {
-          setError((prev) => prev || err.message || 'Unable to load your love letter right now.')
-        }
+      } catch {
+        // Static deployment (e.g., Vercel client-only) uses bundled fallbackLetterData
       }
     }
     loadLetter()
@@ -82,25 +79,7 @@ function App() {
     <div className="night-app">
       <Starfield />
 
-      {!data && !error && (
-        <main className="status-screen">
-          <span className="status-star" aria-hidden="true">
-            ✦
-          </span>
-          <p>Gathering starlight...</p>
-        </main>
-      )}
-
-      {error && (
-        <main className="status-screen">
-          <p className="status-error">{error}</p>
-          <p className="status-hint">
-            Make sure the Express server is running with <code>npm run dev</code>.
-          </p>
-        </main>
-      )}
-
-      {data && !isOpened && (
+      {!isOpened && (
         <main className="envelope-main">
           <EnvelopeHero
             envelope={data.envelope}

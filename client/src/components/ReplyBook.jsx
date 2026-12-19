@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+const LOCAL_STORAGE_KEY = 'love-letter-replies-v1'
+
 function formatTimestamp(iso) {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
@@ -20,11 +22,36 @@ function mergeReply(list, incoming) {
   return [incoming, ...list]
 }
 
+function readLocalReplies() {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function writeLocalReplies(list) {
+  try {
+    window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(list.slice(0, 100)))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function makeClientId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 export function ReplyBook({ config, defaultFrom }) {
   const moods = config.moods ?? []
   const [replies, setReplies] = useState([])
   const [loading, setLoading] = useState(true)
-  const [liveStatus, setLiveStatus] = useState('connecting') // connecting | live | reconnecting
+  const [mode, setMode] = useState('connecting') // connecting | live | reconnecting | local
   const [from, setFrom] = useState('')
   const [mood, setMood] = useState(moods[0]?.id ?? 'smiling')
   const [message, setMessage] = useState('')
@@ -32,6 +59,12 @@ export function ReplyBook({ config, defaultFrom }) {
   const [feedback, setFeedback] = useState(null) // { type: 'success' | 'error', text: string }
   const [freshIds, setFreshIds] = useState(() => new Set())
   const freshTimersRef = useRef([])
+  const modeRef = useRef('connecting')
+
+  const updateMode = useCallback((nextMode) => {
+    modeRef.current = nextMode
+    setMode(nextMode)
+  }, [])
 
   const markFresh = useCallback((id) => {
     if (!id) return
@@ -60,17 +93,28 @@ export function ReplyBook({ config, defaultFrom }) {
 
   useEffect(() => {
     let active = true
+    let source = null
+    let apiAvailable = false
 
     async function syncReplies() {
       try {
         const res = await fetch('/api/replies', { cache: 'no-store' })
-        if (!res.ok) throw new Error('Could not load saved notes.')
-        const data = await res.json()
-        if (active && Array.isArray(data)) {
-          setReplies(data)
+        const contentType = res.headers.get('content-type') || ''
+        if (!res.ok || !contentType.includes('application/json')) {
+          throw new Error('Static deployment')
         }
+        const data = await res.json()
+        if (!active || !Array.isArray(data)) return
+        apiAvailable = true
+        setReplies(data)
       } catch {
-        // Keep existing notes on temporary network blip
+        if (!active) return
+        if (!apiAvailable) {
+          source?.close()
+          source = null
+          updateMode('local')
+          setReplies(readLocalReplies())
+        }
       } finally {
         if (active) {
           setLoading(false)
@@ -78,14 +122,14 @@ export function ReplyBook({ config, defaultFrom }) {
       }
     }
 
-    void syncReplies()
+    async function init() {
+      await syncReplies()
+      if (!active || !apiAvailable || !('EventSource' in window)) return
 
-    let source = null
-    if ('EventSource' in window) {
       source = new EventSource('/api/events')
 
       source.addEventListener('connected', () => {
-        setLiveStatus('live')
+        updateMode('live')
         void syncReplies()
       })
 
@@ -100,12 +144,16 @@ export function ReplyBook({ config, defaultFrom }) {
       })
 
       source.onerror = () => {
-        setLiveStatus('reconnecting')
+        if (modeRef.current !== 'local') {
+          updateMode('reconnecting')
+        }
       }
     }
 
+    void init()
+
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && modeRef.current !== 'local') {
         void syncReplies()
       }
     }
@@ -116,7 +164,7 @@ export function ReplyBook({ config, defaultFrom }) {
       source?.close()
       document.removeEventListener('visibilitychange', onVisibility)
     }
-  }, [markFresh])
+  }, [markFresh, updateMode])
 
   const moodLookup = new Map(moods.map((m) => [m.id, m]))
 
@@ -130,8 +178,35 @@ export function ReplyBook({ config, defaultFrom }) {
       return
     }
 
+    const saveLocally = () => {
+      const entry = {
+        id: makeClientId(),
+        from: from.trim() || defaultFrom,
+        mood,
+        message: trimmed,
+        createdAt: new Date().toISOString(),
+      }
+      setReplies((prev) => {
+        const next = mergeReply(prev, entry)
+        writeLocalReplies(next)
+        return next
+      })
+      markFresh(entry.id)
+      setMessage('')
+      updateMode('local')
+      setFeedback({
+        type: 'success',
+        text: 'Saved right here on this device ✦',
+      })
+    }
+
     setSubmitting(true)
     try {
+      if (modeRef.current === 'local') {
+        saveLocally()
+        return
+      }
+
       const res = await fetch('/api/replies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -141,6 +216,12 @@ export function ReplyBook({ config, defaultFrom }) {
           message: trimmed,
         }),
       })
+      const contentType = res.headers.get('content-type') || ''
+      if (res.status === 404 || !contentType.includes('application/json')) {
+        saveLocally()
+        return
+      }
+
       const payload = await res.json()
       if (!res.ok) {
         throw new Error(payload?.error || 'Could not save your note.')
@@ -154,10 +235,14 @@ export function ReplyBook({ config, defaultFrom }) {
         text: 'Saved & synced live under the stars.',
       })
     } catch (error) {
-      setFeedback({
-        type: 'error',
-        text: error.message || 'Could not send right now. Please try again.',
-      })
+      if (modeRef.current !== 'live') {
+        saveLocally()
+      } else {
+        setFeedback({
+          type: 'error',
+          text: error.message || 'Could not send right now. Please try again.',
+        })
+      }
     } finally {
       setSubmitting(false)
     }
@@ -169,17 +254,16 @@ export function ReplyBook({ config, defaultFrom }) {
         <span className="section-kicker">Keepsake Guestbook</span>
         <h2 className="section-title">{config.heading}</h2>
         <p className="section-subtitle">{config.subtitle}</p>
-        <div
-          className={`live-badge is-${liveStatus}`}
-          aria-live="polite"
-        >
+        <div className={`live-badge is-${mode}`} aria-live="polite">
           <span className="live-dot" aria-hidden="true" />
           <span>
-            {liveStatus === 'live'
+            {mode === 'live'
               ? 'Live sync active'
-              : liveStatus === 'reconnecting'
-                ? 'Reconnecting...'
-                : 'Connecting live...'}
+              : mode === 'local'
+                ? 'Saved on this device'
+                : mode === 'reconnecting'
+                  ? 'Reconnecting...'
+                  : 'Connecting...'}
           </span>
         </div>
       </div>
