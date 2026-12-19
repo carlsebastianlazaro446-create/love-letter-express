@@ -730,11 +730,21 @@
   line-height: 1.15;
 }
 
+.song-track {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: var(--gold-bright);
+  opacity: 0.9;
+}
+
 .song-open-link {
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 18px;
+  font-size: 0.86rem;
 }
 
 .song-embed-wrap {
@@ -747,6 +757,7 @@
 .song-iframe {
   display: block;
   width: 100%;
+  height: 152px;
   border: 0;
 }
 
@@ -755,6 +766,11 @@
   text-align: center;
   font-size: 0.84rem;
   color: var(--text-muted);
+}
+
+.song-note strong {
+  color: var(--gold-bright);
+  font-weight: 500;
 }
 
 .song-section + .letter-section {

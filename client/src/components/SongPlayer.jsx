@@ -16,6 +16,12 @@ export function SongPlayer({ song }) {
             <div>
               <span className="song-kicker">{song.sectionKicker}</span>
               <h2 className="song-title">{song.title}</h2>
+              {song.trackName && (
+                <p className="song-track">
+                  {song.trackName}
+                  {song.artist ? ` · ${song.artist}` : ''}
+                </p>
+              )}
             </div>
           </div>
 
@@ -24,9 +30,9 @@ export function SongPlayer({ song }) {
               href={song.spotifyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="pill-btn song-open-link"
+              className="primary-btn song-open-link"
             >
-              Open in Spotify ↗
+              Play in Spotify ↗
             </a>
           )}
         </div>
@@ -37,14 +43,19 @@ export function SongPlayer({ song }) {
             src={embedUrl}
             width="100%"
             height="152"
-            frameBorder="0"
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
+            allowFullScreen
+            loading="eager"
+            referrerPolicy="strict-origin-when-cross-origin"
             className="song-iframe"
           />
         </div>
 
-        {song.note && <p className="song-note">{song.note}</p>}
+        <p className="song-note">
+          On iPhone or in-app browsers (like Messenger/IG), Spotify may block
+          mini-player audio — tap <strong>Play in Spotify</strong> above to
+          listen to the full song.
+        </p>
       </div>
     </section>
   )
