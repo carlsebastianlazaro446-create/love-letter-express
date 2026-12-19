@@ -18,6 +18,15 @@ export const fallbackLetterData = {
     stampLabel: 'AIR MAIL · DEC 20',
     sealHint: 'Tap the wax seal to open your letter',
   },
+  song: {
+    sectionKicker: 'Our Song',
+    title: 'Press play while you read',
+    trackName: 'Syempre',
+    artist: 'Willie Revillame',
+    spotifyTrackId: '1zMUvVkAyYw9NTwDw72Ode',
+    spotifyUrl: 'https://open.spotify.com/track/1zMUvVkAyYw9NTwDw72Ode',
+    note: 'Tap play right here while reading, or open in Spotify for the full song.',
+  },
   letter: {
     date: 'December 20, 2026',
     salutation: 'My dearest Love,',

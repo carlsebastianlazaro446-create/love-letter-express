@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { EnvelopeHero } from './components/EnvelopeHero'
 import { ReasonCards } from './components/ReasonCards'
 import { ReplyBook } from './components/ReplyBook'
+import { SongPlayer } from './components/SongPlayer'
 import { Starfield } from './components/Starfield'
 import { TimeTogether } from './components/TimeTogether'
 import { Timeline } from './components/Timeline'
@@ -100,6 +101,7 @@ function App() {
             </a>
 
             <nav className="nav-links" aria-label="Letter sections">
+              {data.song && <a href="#song">Song</a>}
               <a href="#letter">Letter</a>
               <a href="#time">Time</a>
               <a href="#timeline">Timeline</a>
@@ -113,6 +115,8 @@ function App() {
           </header>
 
           <main className="letter-experience">
+            {data.song && <SongPlayer song={data.song} />}
+
             <section id="letter" className="section-block letter-section">
               <article className="vellum-letter">
                 <span className="corner corner-tl" aria-hidden="true" />
