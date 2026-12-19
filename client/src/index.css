@@ -3,7 +3,7 @@
   --sky-mid: #0e1430;
   --sky-indigo: #171f48;
   --glass-bg: rgba(15, 22, 52, 0.66);
-  --glass-strong: rgba(12, 18, 44, 0.86);
+  --glass-strong: rgba(12, 18, 44, 0.88);
   --gold: #e8c87a;
   --gold-bright: #f7e3ab;
   --gold-muted: rgba(232, 200, 122, 0.28);
@@ -19,7 +19,7 @@
 
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-script: 'Caveat', cursive;
-  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
   color-scheme: dark;
   font-family: var(--font-sans);
@@ -31,6 +31,7 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
 }
 
 *,
@@ -47,14 +48,23 @@ html {
 body {
   margin: 0;
   min-height: 100svh;
+  min-height: 100dvh;
   background: linear-gradient(180deg, #060919 0%, #0d1330 48%, #151b3f 100%);
-  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
 }
 
 button,
 input,
 textarea {
   font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 a {

@@ -15,8 +15,32 @@ const REPLIES_FILE = path.join(DATA_DIR, 'replies.json')
 const CLIENT_DIST = path.resolve(__dirname, '../client/dist')
 
 const ALLOWED_MOODS = new Set(letterData.replySection.moods.map((m) => m.id))
+const sseClients = new Set()
 
 app.use(express.json({ limit: '16kb' }))
+
+function broadcastEvent(eventName, payload) {
+  const frame = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`
+  for (const res of sseClients) {
+    try {
+      res.write(frame)
+    } catch {
+      sseClients.delete(res)
+    }
+  }
+}
+
+// Keep mobile & proxy SSE connections alive
+const heartbeatTimer = setInterval(() => {
+  for (const res of sseClients) {
+    try {
+      res.write(': ping\n\n')
+    } catch {
+      sseClients.delete(res)
+    }
+  }
+}, 25000)
+heartbeatTimer.unref()
 
 async function readReplies() {
   try {
@@ -39,15 +63,32 @@ async function writeReplies(replies) {
 }
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' })
+  res.json({ status: 'ok', liveClients: sseClients.size })
+})
+
+app.get('/api/events', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream')
+  res.setHeader('Cache-Control', 'no-cache, no-transform')
+  res.setHeader('Connection', 'keep-alive')
+  res.setHeader('X-Accel-Buffering', 'no')
+  res.flushHeaders?.()
+
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, serverTime: new Date().toISOString() })}\n\n`)
+  sseClients.add(res)
+
+  req.on('close', () => {
+    sseClients.delete(res)
+  })
 })
 
 app.get('/api/letter', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache')
   res.json(letterData)
 })
 
 app.get('/api/replies', async (_req, res, next) => {
   try {
+    res.setHeader('Cache-Control', 'no-cache')
     const replies = await readReplies()
     res.json(replies)
   } catch (error) {
@@ -89,6 +130,8 @@ app.post('/api/replies', async (req, res, next) => {
     const existing = await readReplies()
     const updated = [entry, ...existing].slice(0, 100)
     await writeReplies(updated)
+
+    broadcastEvent('reply-added', entry)
 
     res.status(201).json(entry)
   } catch (error) {

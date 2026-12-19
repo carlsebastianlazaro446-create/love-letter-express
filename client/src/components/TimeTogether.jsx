@@ -49,10 +49,20 @@ export function TimeTogether({ startDate, startedLabel, funFacts = [] }) {
   const [factIndex, setFactIndex] = useState(0)
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setNowMs(Date.now())
-    }, 1000)
-    return () => window.clearInterval(interval)
+    const syncNow = () => setNowMs(Date.now())
+    const interval = window.setInterval(syncNow, 1000)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncNow()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('focus', syncNow)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('focus', syncNow)
+    }
   }, [])
 
   useEffect(() => {

@@ -16,25 +16,35 @@ function App() {
     let active = true
     async function loadLetter() {
       try {
-        const res = await fetch('/api/letter')
+        const res = await fetch('/api/letter', { cache: 'no-store' })
         if (!res.ok) {
           throw new Error('Could not fetch the letter from the server.')
         }
         const json = await res.json()
         if (!active) return
         setData(json)
+        setError('')
         if (json?.meta?.pageTitle) {
           document.title = json.meta.pageTitle
         }
       } catch (err) {
         if (active) {
-          setError(err.message || 'Unable to load your love letter right now.')
+          setError((prev) => prev || err.message || 'Unable to load your love letter right now.')
         }
       }
     }
     loadLetter()
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        loadLetter()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+
     return () => {
       active = false
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
 
